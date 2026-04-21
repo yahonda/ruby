@@ -8454,6 +8454,19 @@ rb_gc_impl_adjust_memory_usage(void *objspace_ptr, ssize_t diff)
     }
 }
 
+size_t
+rb_gc_impl_malloc_allocated_size(void *ptr)
+{
+#if CALC_EXACT_MALLOC_SIZE
+    struct malloc_obj_info *info = (struct malloc_obj_info *)ptr - 1;
+    return info->size - sizeof(struct malloc_obj_info);
+#elif defined(HAVE_MALLOC_USABLE_SIZE)
+    return malloc_usable_size(ptr);
+#else
+    return 0;
+#endif
+}
+
 // TODO: move GC profiler stuff back into gc.c
 /*
   ------------------------------ GC profiler ------------------------------

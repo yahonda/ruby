@@ -16,6 +16,18 @@
 #include <sys/sysctl.h>
 #endif
 
+#ifdef HAVE_MALLOC_USABLE_SIZE
+# ifdef RUBY_ALTERNATIVE_MALLOC_HEADER
+/* Alternative malloc header is included in ruby/missing.h */
+# elif defined(HAVE_MALLOC_H)
+#  include <malloc.h>
+# elif defined(HAVE_MALLOC_NP_H)
+#  include <malloc_np.h>
+# elif defined(HAVE_MALLOC_MALLOC_H)
+#  include <malloc/malloc.h>
+# endif
+#endif
+
 struct objspace {
     bool measure_gc_time;
     bool gc_stress;
@@ -957,6 +969,16 @@ rb_gc_impl_free(void *objspace_ptr, void *ptr, size_t old_size)
 }
 
 void rb_gc_impl_adjust_memory_usage(void *objspace_ptr, ssize_t diff) { }
+
+size_t
+rb_gc_impl_malloc_allocated_size(void *ptr)
+{
+#ifdef HAVE_MALLOC_USABLE_SIZE
+    return malloc_usable_size(ptr);
+#else
+    return 0;
+#endif
+}
 
 // Marking
 static inline VALUE

@@ -638,6 +638,7 @@ typedef struct gc_function_map {
     void *(*realloc)(void *objspace_ptr, void *ptr, size_t new_size, size_t old_size, bool gc_allowed);
     void (*free)(void *objspace_ptr, void *ptr, size_t old_size);
     void (*adjust_memory_usage)(void *objspace_ptr, ssize_t diff);
+    size_t (*malloc_allocated_size)(void *ptr);
     // Marking
     void (*mark)(void *objspace_ptr, VALUE obj);
     void (*mark_and_move)(void *objspace_ptr, VALUE *ptr);
@@ -816,6 +817,7 @@ ruby_modular_gc_init(void)
     load_modular_gc_func(realloc);
     load_modular_gc_func(free);
     load_modular_gc_func(adjust_memory_usage);
+    load_modular_gc_func(malloc_allocated_size);
     // Marking
     load_modular_gc_func(mark);
     load_modular_gc_func(mark_and_move);
@@ -903,6 +905,7 @@ ruby_modular_gc_init(void)
 # define rb_gc_impl_realloc rb_gc_functions.realloc
 # define rb_gc_impl_free rb_gc_functions.free
 # define rb_gc_impl_adjust_memory_usage rb_gc_functions.adjust_memory_usage
+# define rb_gc_impl_malloc_allocated_size rb_gc_functions.malloc_allocated_size
 // Marking
 # define rb_gc_impl_mark rb_gc_functions.mark
 # define rb_gc_impl_mark_and_move rb_gc_functions.mark_and_move
@@ -1212,9 +1215,7 @@ rb_objspace_data_type_memsize(VALUE obj)
         if (ptr) {
             const rb_data_type_t *type = RTYPEDDATA_TYPE(obj);
             if (RTYPEDDATA_EMBEDDABLE_P(obj) && !RTYPEDDATA_EMBEDDED_P(obj)) {
-#ifdef HAVE_MALLOC_USABLE_SIZE
-                size += malloc_usable_size((void *)ptr);
-#endif
+                size += rb_gc_impl_malloc_allocated_size((void *)ptr);
             }
 
             if (type->function.dsize) {
