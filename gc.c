@@ -1212,7 +1212,12 @@ rb_objspace_data_type_memsize(VALUE obj)
         if (ptr) {
             const rb_data_type_t *type = RTYPEDDATA_TYPE(obj);
             if (RTYPEDDATA_EMBEDDABLE_P(obj) && !RTYPEDDATA_EMBEDDED_P(obj)) {
-#ifdef HAVE_MALLOC_USABLE_SIZE
+#if defined(HAVE_MALLOC_USABLE_SIZE) && !(RUBY_DEBUG && defined(RUBY_ASAN_ENABLED))
+                /* Under RUBY_DEBUG, CALC_EXACT_MALLOC_SIZE in gc/default/default.c
+                 * prepends a malloc_obj_info header so ptr is an interior pointer,
+                 * and ASAN's malloc_usable_size() interceptor aborts on it.
+                 * On plain ASAN builds ptr is the real malloc base, so the call is
+                 * safe and keeps the accounting contribution. */
                 size += malloc_usable_size((void *)ptr);
 #endif
             }
